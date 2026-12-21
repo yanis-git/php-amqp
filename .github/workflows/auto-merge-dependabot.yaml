@@ -1,4 +1,4 @@
-name: Auto-merge PHP digest updates
+name: Auto-merge Dependabot updates
 
 on:
   workflow_run:
@@ -11,7 +11,7 @@ permissions:
   pull-requests: write
 
 concurrency:
-  group: auto-merge-php-digests
+  group: auto-merge-dependabot-${{ github.event.workflow_run.pull_requests[0].number }}
   cancel-in-progress: false
 
 jobs:
@@ -43,6 +43,7 @@ jobs:
           head_sha=$(jq -r '.head.sha' <<<"$pr_json")
 
           test "$author" = 'dependabot[bot]'
+          jq -e '.draft == false and .head.repo.full_name == .base.repo.full_name' <<<"$pr_json"
           test "$state" = 'open'
           test "$base_ref" = 'main'
           test "$head_sha" = "$VALIDATED_HEAD_SHA"
@@ -59,17 +60,15 @@ jobs:
               and ([$jobs[].conclusion] | all(. == "success"))
           ' <<<"$jobs_json"
 
-          files_json=$(gh api --paginate --slurp \
-            "repos/$REPOSITORY/pulls/$PR_NUMBER/files?per_page=100")
-          jq -e '
-            [.[].[] | .filename] as $files
-            | ($files | length) > 0
-              and ([$files[] | select(test("^8\\.[3-6]/Dockerfile$") | not)] | length) == 0
-          ' <<<"$files_json"
+          gh api --paginate --slurp "repos/$REPOSITORY/pulls/$PR_NUMBER/commits?per_page=100" |
+            jq -e --arg head "$head_sha" '
+              flatten | last.sha == $head and
+              all(.[]; .author.login == "dependabot[bot]" and .commit.verification.verified)
+            '
 
           git fetch --no-tags origin "$base_sha" "$head_sha"
           merge_base=$(git merge-base "$base_sha" "$head_sha")
-          .github/scripts/validate-php-digest-update.sh "$merge_base" "$head_sha"
+          python3 .github/scripts/validate-dependabot-update.py "$merge_base" "$head_sha"
 
           merge_json=$(gh api --method PUT "repos/$REPOSITORY/pulls/$PR_NUMBER/merge" \
             -f merge_method=squash \

@@ -85,14 +85,14 @@ references. Dependabot checks Docker images daily at 01:00 UTC and GitHub Action
 
 - PHP `8.3`, `8.4`, `8.5`, and `8.6` remain separate product lines. Each
   Dockerfile pins an exact PHP patch tag and its multi-platform digest.
-  Dependabot proposes patch releases for manual review. A pull
-  request that changes only the immutable digest of one or more matching PHP
-  base-image tags is built, smoke-tested, and squash-merged automatically.
-- Composer and GitHub Actions receive patch and minor update pull requests.
-  These updates always require manual review and merging; major updates are
-  ignored.
+  Dependabot proposes patch releases and digest refreshes within each line.
+- Composer and GitHub Actions receive minor and patch updates within their
+  current major versions.
 
-After an automatic PHP digest merge, publication is dispatched explicitly.
+Dependabot pull requests are squash-merged automatically after all four image
+builds and smoke tests pass. The workflow checks signed bot commits and accepts
+only changes to pinned image references or existing GitHub Action versions.
+Publication is dispatched explicitly after a merge.
 Review and publish other updates promptly when security fixes are needed—these
 images do not by themselves guarantee that all downstream dependencies or
 deployed containers are current or vulnerability-free.

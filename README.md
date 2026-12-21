@@ -81,9 +81,11 @@ requests only build and smoke-test the images; they do not authenticate to
 Docker Hub or push images.
 
 The official PHP base images, Composer, and GitHub Actions are pinned to immutable
-references. Dependabot checks them weekly:
+references. Dependabot checks Docker images daily at 01:00 UTC and GitHub Actions weekly.
 
-- PHP `8.3`, `8.4`, `8.5`, and `8.6` remain separate product lines. A pull
+- PHP `8.3`, `8.4`, `8.5`, and `8.6` remain separate product lines. Each
+  Dockerfile pins an exact PHP patch tag and its multi-platform digest.
+  Dependabot proposes patch releases for manual review. A pull
   request that changes only the immutable digest of one or more matching PHP
   base-image tags is built, smoke-tested, and squash-merged automatically.
 - Composer and GitHub Actions receive patch and minor update pull requests.

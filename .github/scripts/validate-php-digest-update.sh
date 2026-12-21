@@ -38,24 +38,21 @@ for file in "${changed_files[@]}"; do
   git show "$base_sha:$file" > "$base_file"
   git show "$head_sha:$file" > "$head_file"
 
-  php_from_pattern="^FROM php:${php_version_pattern}-fpm@sha256:[0-9a-f]{64}$"
+  php_from_pattern="^FROM php:${php_version_pattern}\\.[0-9]+-fpm@sha256:[0-9a-f]{64}$"
   if [[ $(grep -Ec "$php_from_pattern" "$base_file") -ne 1 ]] ||
      [[ $(grep -Ec "$php_from_pattern" "$head_file") -ne 1 ]]; then
     echo "Refusing a PHP tag change or malformed digest in $file." >&2
     exit 1
   fi
 
-  base_digest=$(grep -E "$php_from_pattern" "$base_file")
-  head_digest=$(grep -E "$php_from_pattern" "$head_file")
-  if [[ $base_digest == "$head_digest" ]]; then
+  # Keep the entire tag in the comparison, including the patch version.
+  sed -E "/$php_from_pattern/s/@sha256:.*/@sha256:<digest>/" "$base_file" > "$normalized_base"
+  sed -E "/$php_from_pattern/s/@sha256:.*/@sha256:<digest>/" "$head_file" > "$normalized_head"
+
+  if cmp -s "$base_file" "$head_file"; then
     echo "Refusing $file because its PHP digest did not change." >&2
     exit 1
   fi
-
-  sed -E "s|^FROM php:${php_version_pattern}-fpm@sha256:[0-9a-f]{64}$|FROM php:${php_version}-fpm@sha256:<digest>|" \
-    "$base_file" > "$normalized_base"
-  sed -E "s|^FROM php:${php_version_pattern}-fpm@sha256:[0-9a-f]{64}$|FROM php:${php_version}-fpm@sha256:<digest>|" \
-    "$head_file" > "$normalized_head"
 
   if ! cmp -s "$normalized_base" "$normalized_head"; then
     echo "Refusing non-digest changes in $file." >&2
